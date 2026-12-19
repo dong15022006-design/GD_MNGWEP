@@ -1,0 +1,9 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio · Dự án cá nhân</title>
+<link rel="stylesheet" href="style.css">
+<header><nav><strong>◈ Folio</strong><a href="#profile">Giới thiệu</a><a href="#projects">Dự án</a><button onclick="edit(-1)">＋ Thêm dự án</button></nav></header>
+<main>
+<section id="profile"><small>●　HỒ SƠ CÁ NHÂN</small><h1></h1><b></b><p></p><button onclick="edit()">✎　Chỉnh sửa hồ sơ</button></section>
+<div id="projects"><h2>Dự án của tôi <span></span></h2><input type="search" placeholder="Tìm kiếm dự án…" aria-label="Tìm dự án"></div>
+<div id="cards"></div><footer>Thay đổi được lưu riêng trên trình duyệt này.</footer></main>
+<dialog><form><h2></h2><div></div><button type="button" id="del">Xóa</button> <button type="button" onclick="this.closest('dialog').close()">Hủy</button> <button>Lưu</button></form></dialog>
+<script src="app.js"></script></html>
