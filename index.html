@@ -1,13 +1,13 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio · Dự án cá nhân</title>
 <link rel="stylesheet" href="style.css">
-<body><header hidden><nav><strong>◈ Folio</strong><a href="#profile">Giới thiệu</a><a href="#projects">Dự án</a><button onclick="edit(-1)">＋ Thêm dự án</button><button id="out">Đăng xuất</button></nav></header>
+<body><canvas id="bg" aria-hidden="true"></canvas><header hidden><span></span><nav><strong>✴ Folio</strong><a href="#profile">Giới thiệu</a><a href="#projects">Dự án</a><button onclick="edit(-1)">＋ Thêm dự án</button><button id="out">Đăng xuất</button></nav></header>
 <main hidden>
 <section id="profile"><small>●　HỒ SƠ CÁ NHÂN</small><h1></h1><b></b><p></p><button onclick="edit()">✎　Chỉnh sửa hồ sơ</button></section>
-<div id="projects"><h2>Dự án của tôi <span></span></h2><input type="search" placeholder="Tìm kiếm dự án…" aria-label="Tìm dự án"></div>
+<div id="projects"><h2>Dự án của tôi</h2><input type="search" placeholder="Tìm kiếm dự án…" aria-label="Tìm dự án"><div class="filters"><button aria-pressed="true">Tất cả</button><button aria-pressed="false">Có URL</button><button aria-pressed="false">Chưa có URL</button></div></div>
 <div id="cards"></div><footer></footer></main>
 <dialog><form><h2></h2><div></div><button type="button" id="del">Xóa</button> <button type="button" onclick="this.closest('dialog').close()">Hủy</button> <button>Lưu</button></form></dialog>
-<div id="gate"><canvas></canvas>
-<form id="login"><small>◈ FOLIO　/　DỰ ÁN CÁ NHÂN</small>
+<div id="gate">
+<form id="login"><small>✴ FOLIO　/　DỰ ÁN CÁ NHÂN</small>
 <h1>Đăng nhập</h1>
 <label>Tài khoản<input name="username" value="admin" autocomplete="username" required></label>
 <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
@@ -15,4 +15,6 @@
 <button id="guest" type="button">Tiếp tục với tư cách khách</button>
 <p role="alert"></p></form></div>
 <script src="app.js"></script></html>
+
+
 
