@@ -1,13 +1,5 @@
 const $=s=>document.querySelector(s)
-const db=JSON.parse(localStorage.folio1||'null')||{
- profile:['Đông','Lập trình web & Machine Learning','Mình xây dựng các ứng dụng web để khám phá dữ liệu, từ phân loại hoa Iris đến gợi ý bộ phim cho tối nay.'],
- items:[
- ['Iris','Phân loại hoa Iris dựa trên kích thước đài và cánh hoa.'],
- ['Breast Cancer SVM','Khám phá cách mô hình SVM phân loại dữ liệu khối u vú.'],
- ['Air Quality Forecast','Theo dõi và dự báo chất lượng không khí theo thời gian.'],
- ['MovieMatch','Tìm phim phù hợp với thể loại bạn yêu thích.']
- ].map(([title,desc],i)=>['DA'+(i+1),title,desc,''])
-}
+let db,admin=false
 const themes=[
  ['#d6c8ff','#6242ba',Array.from({length:10},(_,i)=>'<ellipse cx="50" cy="29" rx="15" ry="26" fill="currentColor" opacity=".54" transform="rotate('+36*i+' 50 50)"/>').join('')+'<circle cx="50" cy="50" r="10" fill="#ffdf89"/>'],
  ['#ffcdd7','#ce426c','<path fill="currentColor" d="M50 88Q-14 42 14 20Q32 6 50 27Q68 6 86 20Q114 42 50 88"/><path stroke="white" stroke-width="5" fill="none" d="M12 49H35L44 34L55 65L63 49H88"/>'],
@@ -24,7 +16,7 @@ function render(){
  const [bg,ink,art]=themes[i%4]
  card.innerHTML='<figure style="--bg:'+bg+';--ink:'+ink+'"><em></em><svg viewBox="0 0 100 100">'+art+'</svg><button aria-label="Quản lý dự án">•••</button></figure><h3></h3><p></p><aside></aside>'
  ;[id,title,desc].forEach((v,j)=>card.querySelector(['em','h3','p'][j]).textContent=v)
- card.querySelector('button').onclick=()=>edit(i)
+ if(admin)card.querySelector('button').onclick=()=>edit(i);else card.querySelector('button').remove()
  const action=document.createElement(url?'a':'button')
  if(url){
  action.href=url
@@ -35,19 +27,21 @@ function render(){
  action.textContent='＋ Thêm URL'
  action.onclick=()=>{edit(i);$('form label:last-child input').focus()}
  }
- card.lastChild.append(action)
+ if(admin||url)card.lastChild.append(action);else card.lastChild.textContent='Chưa có liên kết'
  cards.append(card)
  })
  $('span').textContent=cards.childElementCount
  if(!cards.children.length)cards.textContent='Không có dự án phù hợp.'
 }
-function save(){
- localStorage.folio1=JSON.stringify(db)
+async function save(next){
+ try{db=(await api('/data','PUT',next)).data}catch{alert('Không lưu được. Kiểm tra dữ liệu hoặc đăng nhập lại.');return}
  $('dialog').close()
  $('#projects input').value=''
  render()
 }
 function edit(i){
+ if(!admin)return
+ const next=structuredClone(db)
  const profile=i===undefined,add=i===-1
  const values=profile?db.profile:db.items[i]||['','','','']
  const labels=profile?['Tên hiển thị','Vai trò','Giới thiệu']:['Mã dự án','Tên dự án','Mô tả','URL ứng dụng (tùy chọn)']
@@ -63,7 +57,7 @@ function edit(i){
  return field
  })
  $('#del').hidden=profile||add
- $('#del').onclick=()=>{if(confirm('Xóa dự án này?')){db.items.splice(i,1);save()}}
+ $('#del').onclick=()=>{if(confirm('Xóa dự án này?')){next.items.splice(i,1);save(next)}}
  $('form').onsubmit=e=>{
  e.preventDefault()
  const row=inputs.map(el=>el.value.trim())
@@ -72,14 +66,66 @@ function edit(i){
  if(!link)continue
  if(!URL.canParse(link)||!/^https?:\/\//i.test(link))return alert('Hãy nhập URL bắt đầu bằng https:// hoặc http://')
  }
- if(profile)db.profile=row
- else if(add)db.items.push(row)
- else db.items[i]=row
- save()
+ if(profile)next.profile=row
+ else if(add)next.items.push(row)
+ else next.items[i]=row
+ save(next)
  }
  $('dialog').showModal()
 }
 $('#projects input').oninput=render
-render()
 
+async function api(path,method='GET',body){
+ const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok){
+ if(method==='PUT'&&[401,403].includes(r.status))location.reload()
+ throw r.status
+ }
+ return r.json()
+}
+function enter(session){
+ db=session.data
+ admin=session.role==='admin'
+ $('#gate').hidden=true
+ $('header').hidden=$('main').hidden=false
+ $('nav button').hidden=$('section button').hidden=!admin
+ $('footer').textContent=admin?'Quản trị viên · Thay đổi được lưu trên máy chủ':'Khách · Chỉ xem'
+ $('#login').reset()
+ render()
+}
+const message=$('#login p')
+async function login(role){
+ const fields=new FormData($('#login'))
+ try{enter(await api('/login','POST',role==='guest'?{role}:{role,...Object.fromEntries(fields)}))}
+ catch(e){message.textContent=e===401?'Sai tài khoản hoặc mật khẩu.':e===429?'Hãy thử lại sau một phút.':'Không thể kết nối máy chủ.'}
+}
+$('#login').onsubmit=e=>{e.preventDefault();login('admin')}
+$('#guest').onclick=()=>login('guest')
+$('#out').onclick=async()=>{
+ try{await api('/logout','POST',{});location.reload()}
+ catch{alert('Chưa đăng xuất được. Vui lòng thử lại.')}
+}
+if(location.protocol==='file:'){
+ message.innerHTML='Hãy chạy start.cmd, sau đó <a href="http://127.0.0.1:4178/">mở trang đăng nhập ↗</a>'
+ $('#login').querySelectorAll('button,input').forEach(el=>el.disabled=true)
+}else api('/data').then(enter).catch(e=>{if(e!==401)message.textContent='Không thể kết nối máy chủ.'})
 
+const canvas=$('canvas'),ctx=canvas.getContext('2d')
+let x=-200,y=-200
+$('#gate').onpointermove=e=>{x=e.clientX;y=e.clientY}
+function paint(t){
+ if($('#gate').hidden)return
+ const w=canvas.width=innerWidth,h=canvas.height=innerHeight,r=Math.min(w*.18,h*.29)
+ ctx.fillStyle='#aaffea'
+ for(let i=0;i<8500;i++){
+ const u=i*2.4,v=i*.014
+ const a=1+.34*Math.cos(u),b=v+t*.00014
+ let px=w*.29+r*(a*Math.cos(b)+.32*Math.sin(u))
+ let py=h*.51+r*(a*Math.sin(b)*.78+.4*Math.sin(u)-.3*Math.cos(b))
+ const dx=px-x,dy=py-y,d=1500/(800+dx*dx+dy*dy)
+ ctx.globalAlpha=.42+.35*Math.sin(u+b)
+ ctx.fillRect(px+dx*d,py+dy*d,1.7,1.7)
+ }
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(paint)
+}
+paint(0)

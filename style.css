@@ -4,3 +4,15 @@ section{margin:32px 0 36px;padding:38px 5%;background:linear-gradient(105deg,#09
 @media(max-width:950px){#cards{grid-template-columns:repeat(2,1fr)}section:before{opacity:.25}}
 @media(max-width:600px){nav a{display:none}#cards{grid-template-columns:1fr}#projects{display:grid;gap:12px}section{padding:26px 20px}nav{gap:8px}}
 aside button{padding:0;background:none;border:none;color:#087968}aside button:hover{text-decoration:underline}
+[hidden]{display:none!important}
+#gate{min-height:100svh;background:#040707;color:white;display:grid;align-items:center;position:relative;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%}
+#login{position:relative;width:min(360px,86%);margin:60px 10% 50px auto}
+#login h1{font-size:44px;margin:16px 0 30px}
+#login small{font:13px monospace;letter-spacing:2px}
+#login input{color:white;border-color:#ffffff35;background:#111818cc;margin-top:8px}
+#login button{width:100%;background:#93f6d8;border:none;padding:14px;margin-top:12px;color:#05251f}
+#login #guest{background:transparent;color:white;border:1px solid #ffffff40}
+#login p{color:#ffada6;min-height:24px}
+#out{background:white;color:#126e63;border:1px solid #ddd}
+@media(max-width:850px){#login{margin:70px auto 40px}canvas{opacity:.25}nav button{padding:10px 7px}}
