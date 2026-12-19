@@ -33,7 +33,7 @@ function render(){
  action.textContent='Mở ứng dụng ↗'
  }else{
  action.textContent='＋ Thêm URL'
- action.onclick=()=>{edit(i);$('form input:last-of-type');$('form label:last-child input').focus()}
+ action.onclick=()=>{edit(i);$('form label:last-child input').focus()}
  }
  card.lastChild.append(action)
  cards.append(card)
@@ -81,4 +81,5 @@ function edit(i){
 }
 $('#projects input').oninput=render
 render()
+
 
