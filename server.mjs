@@ -4,7 +4,8 @@ import {randomBytes,timingSafeEqual,scryptSync} from 'node:crypto'
 import seed from './seed.mjs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const host='127.0.0.1',port=4178
+const host = '0.0.0.0';
+const port = Number(process.env.PORT || 4178);
 const secret='.private/admin.txt',file='.private/data.json'
 fs.mkdirSync('.private',{recursive:true,mode:0o700})
 if(!fs.existsSync(secret))fs.writeFileSync(secret,randomBytes(18).toString('base64url'),{mode:0o600})
@@ -33,8 +34,16 @@ http.createServer(async(req,res)=>{
  }
  const id=req.headers.cookie?.match(/(?:^|; *)folioSession=([a-f0-9]+)/)?.[1]
  if(req.method!=='GET'){
- if(req.headers.origin!=='http://'+req.headers.host||req.headers['content-type']!=='application/json')return send(403)
- }
+ const proto = (req.headers['x-forwarded-proto'] || 'http')
+   .split(',')[0].trim()
+
+ const expectedOrigin = `${proto}://${req.headers.host}`
+
+ if(
+   req.headers.origin !== expectedOrigin ||
+   !req.headers['content-type']?.toLowerCase().startsWith('application/json')
+ ) return send(403)
+}
  let raw=''
  for await(const chunk of req){if(raw.length+chunk.length>1000000)return send(413);raw+=chunk.toString('latin1')}
  const body=raw?JSON.parse(Buffer.from(raw,'latin1').toString()):{}
