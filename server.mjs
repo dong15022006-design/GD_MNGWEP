@@ -4,12 +4,22 @@ import {randomBytes,timingSafeEqual,scryptSync} from 'node:crypto'
 import seed from './seed.mjs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const host = '0.0.0.0';
-const port = Number(process.env.PORT || 4178);
-const secret='.private/admin.txt',file='.private/data.json'
-fs.mkdirSync('.private',{recursive:true,mode:0o700})
-if(!fs.existsSync(secret))fs.writeFileSync(secret,randomBytes(18).toString('base64url'),{mode:0o600})
-const password=fs.readFileSync(secret,'utf8').trim()
+const cloud = Boolean(process.env.RENDER_EXTERNAL_URL)
+const host = cloud ? '0.0.0.0' : '127.0.0.1'
+const port = cloud ? Number(process.env.PORT || 10000) : 4178
+const origin = cloud
+  ? new URL(process.env.RENDER_EXTERNAL_URL).origin
+  : 'http://127.0.0.1:4178'
+const dir = cloud ? (process.env.DATA_DIR || '.private') : '.private'
+fs.mkdirSync(dir, {recursive:true, mode:0o700})
+const file = dir + '/data.json'
+const secret = '.private/admin.txt'
+if (!cloud && !fs.existsSync(secret)) {
+  fs.writeFileSync(secret, randomBytes(18).toString('base64url'), {mode:0o600})
+}
+const password = cloud
+  ? (process.env.ADMIN_PASSWORD || '').trim()
+  : fs.readFileSync(secret, 'utf8').trim()
 if(password.length<12)throw Error('Mật khẩu cần ít nhất 12 ký tự')
 const salt=randomBytes(16),hash=p=>scryptSync(p,salt,32),expected=hash(password)
 let data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):seed
@@ -27,27 +37,22 @@ http.createServer(async(req,res)=>{
  const send=(status,value={})=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(value))
  try{
  const path=req.url
- if(req.headers.host!==host+':'+port)return send(403)
+ if (path === '/health' && req.method === 'GET') return send(200)
+ if (req.headers.host !== new URL(origin).host) return send(403)
  if(req.method==='GET'&&assets.has(path)){
  const [name,type]=assets.get(path)
  return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(fs.readFileSync(name))
  }
  const id=req.headers.cookie?.match(/(?:^|; *)folioSession=([a-f0-9]+)/)?.[1]
  if(req.method!=='GET'){
- const proto = (req.headers['x-forwarded-proto'] || 'http')
-   .split(',')[0].trim()
-
- const expectedOrigin = `${proto}://${req.headers.host}`
-
- if(
-   req.headers.origin !== expectedOrigin ||
-   !req.headers['content-type']?.toLowerCase().startsWith('application/json')
- ) return send(403)
+ if (req.headers.origin !== origin || req.headers['content-type'] !== 'application/json') return send(403)
 }
  let raw=''
  for await(const chunk of req){if(raw.length+chunk.length>1000000)return send(413);raw+=chunk.toString('latin1')}
  const body=raw?JSON.parse(Buffer.from(raw,'latin1').toString()):{}
- const cookie=(token,age)=>res.setHeader('Set-Cookie','folioSession='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age)
+ const cookie = (token, age) => res.setHeader('Set-Cookie',
+  'folioSession=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age='
+  + age + (cloud ? '; Secure' : ''))
  if(path==='/login'&&req.method==='POST'){
  const role=body.role
  if(role==='admin'){
